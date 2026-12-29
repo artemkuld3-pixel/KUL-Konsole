@@ -40,7 +40,7 @@ const STARS = Array.from({ length: 90 }, () => [Math.random() * 2 - 1, Math.rand
 var joinUrl;
 async function info() { // Netz kann wechseln (WLAN, Hotspot): Adresse regelmässig prüfen
   try {
-    const { join, bg, locked } = await (await fetch('/info')).json(); setBg(bg);
+    const { join, bg, locked, ready } = await (await fetch('/info')).json(); setBg(bg); if (ready) window.pendingUpdate = true;
     document.getElementById('lk').textContent = locked ? '🔒 Mit Passwort' : '';
     if (join === joinUrl) return;
     joinUrl = join;
@@ -97,7 +97,7 @@ function showExt(file) {
   if (!file) { resize(); return; }
   frame3d = document.createElement('iframe'); frame3d.dataset.f = file; frame3d.allow = 'autoplay';
   frame3d.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#05070f';
-  frame3d.tabIndex = -1; frame3d.src = '/' + file + '?nomsaa';
+  frame3d.tabIndex = -1; frame3d.src = '/' + file + (GFX < 1 ? '?nomsaa' : '');
   document.body.append(frame3d);
   frame3d.addEventListener('load', () => { window.focus(); for (const t of ['keydown', 'keyup']) frame3d.contentWindow.addEventListener(t, e => { if (KEYMAP[e.key] && e.isTrusted) { e.stopImmediatePropagation(); if (!e.repeat) remote(KEYMAP[e.key], t === 'keydown'); } }, true); });
 }

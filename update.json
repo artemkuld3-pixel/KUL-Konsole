@@ -1,5 +1,5 @@
 {
- "version": 6,
+ "version": 7,
  "files": {
   "barlow-semi-condensed-latin-500-normal.woff2": {
    "sha256": "8f2a870811f1f343fc1f52688f01627aaf59690c054f31ffb8713d81abe5c14f",
@@ -266,8 +266,8 @@
    "size": 10452
   },
   "tv.html": {
-   "sha256": "18ed184b0b1c8682f5897aa6406594f619c946eba38c5ae99cd6b9406b4a24fc",
-   "size": 49262
+   "sha256": "efeab31146ced079f93df9ecf4b8074529c15aa51b4edb8d9b19efc6fc15c2a0",
+   "size": 49326
   },
   "unbounded-latin-500-normal.woff2": {
    "sha256": "b67e9b8bdf35c312251d26c24d9077181e8b82474ecf75a1442826d1a42f985c",
@@ -282,7 +282,7 @@
    "size": 22480
   },
   "version.txt": {
-   "sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683",
+   "sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
    "size": 1
   }
  }
