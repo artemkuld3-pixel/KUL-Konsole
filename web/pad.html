@@ -33,6 +33,7 @@
   #act.pressed,#tapBtn.pressed{transform:translateY(4px);box-shadow:0 2px 0 #0005}
   #act2{position:absolute;display:none;right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:min(110px,28vw);height:min(110px,28vw);border-radius:50%;background:#111c;color:#fff;border:4px solid #fff;font-size:18px;font-weight:900;place-items:center;touch-action:none}
   #act2.pressed{background:#fff;color:#111}
+  #xt{position:absolute;display:none;left:calc(50% + 12px);top:max(56px,14vh);bottom:14px;width:min(132px,15vw);flex-direction:column;gap:10px;z-index:4}#xt button{flex:1;max-height:86px;border:3px solid #fff;border-radius:14px;background:#111c;color:#fff;font:800 17px/1.1 inherit;font-family:inherit;padding:2px;touch-action:none}#xt button b{display:block;font-size:22px}#xt button.w{opacity:.5}#xt button.pressed{background:#fff;color:#111}@media(orientation:portrait){#xt{left:12px;right:12px;width:auto;top:64px;bottom:auto;height:70px;flex-direction:row}}
   #v-stick.two #right{align-items:flex-start;justify-content:flex-end;padding:18vh 90px 0 0}
   @media(orientation:portrait){#v-stick.two #right{align-items:center;padding:0 24px 60px 0}}
   #goBtn{position:absolute;display:none;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);border:0;border-radius:16px;padding:16px 34px;font-size:24px;font-weight:900;background:#2ed573;color:#111;z-index:6}
@@ -46,6 +47,7 @@
   .qb.dim{opacity:.3}
   .qb.mine{outline:5px solid #fff}
   .qb.ok{outline:6px solid #fff;box-shadow:0 0 30px #fff}
+  #pwbox{position:fixed;inset:0;z-index:50;display:none;place-content:center;gap:12px;background:#0b0e1a;padding:24px;text-align:center}#pwbox input,#pwbox button{font:700 20px system-ui,sans-serif;padding:14px 18px;border-radius:12px;border:2px solid #2d3a78;background:#161d3d;color:#fff}#pwbox button{background:#2ed573;color:#08150d;border:0}#pwm{color:#ffd84a;min-height:24px}.setl{display:block;grid-column:1/-1;color:#fff;background:#222b5c;border-radius:14px;padding:14px;text-align:center;font-weight:800;text-decoration:none}
 </style></head><body>
 <div id="login">
   <div style="font-size:48px">🎮</div><div style="font-size:28px;font-weight:900">KUL KONSOLE</div>
@@ -58,8 +60,9 @@
 <div id="v-stick" class="view">
   <div id="left"><div id="base"><div id="knob"></div></div><div id="hint">hier ziehen = steuern</div></div>
   <div id="right"><div id="act"><span id="actTxt">DASH</span><div id="cd"></div></div></div>
-  <div id="act2"></div><button id="goBtn">▶ START</button>
+  <div id="act2"></div><div id="xt"></div><button id="goBtn">▶ START</button>
 </div>
+<form id="pwbox"><b>Die Konsole hat ein Passwort</b><input id="pw" type="password" autocomplete="current-password" aria-label="Passwort"><button>Weiter</button><div id="pwm" role="status"></div></form>
 <div id="v-tap" class="view"><div id="tapBtn">TIPP</div></div>
 <div id="v-quiz" class="view">
   <div class="qb" data-b="0" style="background:#e74c3c"><b>▲</b><span></span></div>
@@ -81,16 +84,19 @@ $('go').onclick = () => {
   connect();
 };
 let heard = 0;
+function askPw(w) { $('pwbox').style.display = 'grid'; $('pwbox').onsubmit = async e => { e.preventDefault(); $('pwm').textContent = ''; let r = null; try { r = await fetch('/login', { method: 'POST', headers: { 'X-Kul': '1' }, body: $('pw').value }); } catch {} $('pw').value = ''; if (!r || !r.ok) { $('pwm').textContent = r ? 'Falsches Passwort.' : 'Keine Verbindung.'; return; } const t = await r.text(); try { localStorage.setItem('kulTicket', t); } catch {} const o = ws || w; if (o.readyState === 1) o.send('ticket:' + t); }; }
 function connect() {
   heard = Date.now();
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   const my = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name, cid }));
-  ws.onmessage = e => { heard = Date.now(); render(JSON.parse(e.data)); };
+  const joinMsg = () => my.send(JSON.stringify({ t: 'join', name, cid }));
+  let tk = ''; try { tk = localStorage.getItem('kulTicket') || ''; } catch {}
+  ws.onopen = () => { if (tk) my.send('ticket:' + tk); joinMsg(); };
+  ws.onmessage = e => { heard = Date.now(); const m = JSON.parse(e.data); if (m.t === 'pw') { if (tk) { tk = ''; return; } askPw(my); return; } if (m.t === 'pwok') { $('pwbox').style.display = 'none'; joinMsg(); return; } render(m); };
   ws.onclose = () => { if (ws !== my) return; $('status').textContent = '⚠️ Verbindung weg – verbinde neu…'; setTimeout(connect, 1000); };
 }
 // Lebenszeichen; hängt die Leitung (z. B. nach Bildschirmsperre), sofort neu verbinden
-setInterval(() => { if (!ws) return; send({ t: 'ping' }); if (Date.now() - heard > 6000) { const o = ws; ws = null; o.onclose = null; o.close(); connect(); } }, 3000);
+setInterval(() => { if (!ws) return; send({ t: 'ping' }); if (Date.now() - heard > 6000 && $('pwbox').style.display !== 'grid') { const o = ws; ws = null; o.onclose = null; o.close(); connect(); } }, 3000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ws && ws.readyState !== 1) { ws.onclose = null; ws.close(); connect(); } });
 const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 const buzz = ms => navigator.vibrate?.(ms);
@@ -119,6 +125,7 @@ function render(m) {
         menuKey = key; const box = $('v-menu'); box.textContent = '';
         const title = document.createElement('div'); title.className = 'mtitle';
         title.textContent = '👑 Du bist Host – wähle ein Spiel'; box.append(title);
+        { const a = document.createElement('a'); a.className = 'setl'; a.href = '/settings'; a.textContent = '⚙️ Hintergrund und Passwort'; box.append(a); }
         for (const g of m.games) {
           const b = document.createElement('div'); b.className = 'gbtn';
           const i = document.createElement('i'); i.textContent = g.icon;
@@ -142,6 +149,7 @@ function render(m) {
     $('actTxt').textContent = m.btn;
     $('v-stick').classList.toggle('two', !!m.btn2);
     $('act2').style.display = m.btn2 ? 'grid' : 'none'; $('act2').textContent = m.btn2 || '';
+    { const X = m.x || [], xt = $('xt'); xt.style.display = X.length ? 'flex' : 'none'; while (xt.children.length > X.length) xt.lastChild.remove(); while (xt.children.length < X.length) { const b = document.createElement('button'), i = xt.children.length; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); send({ t: 'x', i }); buzz(30); press(b, true); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => press(b, false)); xt.append(b); } X.forEach((q, i) => { const b = xt.children[i], k = q[0] + '|' + q[1]; if (b.dataset.k === k) return; b.dataset.k = k; b.textContent = q[0]; b.classList.toggle('w', !!q[1]); if (q[1]) { const s = document.createElement('b'); s.textContent = q[1]; b.append(s); } }); }
     $('goBtn').style.display = m.go ? 'block' : 'none';
     $('cd').style.height = (m.cd * 100) + '%';
   } else if (m.lay === 'tap') {

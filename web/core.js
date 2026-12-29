@@ -1521,6 +1521,7 @@ const KUL = (() => {
         else if (m.t === 'btn') { if (p.local && startable(o)) go(); else { o.j++; o.h = true; push(o); } }
         else if (m.t === 'bu') { if (o.h) { o.h = false; push(o); } }
         else if (m.t === 'b2') { const on = !!m.on; if (on && !o.b) o.d++; o.b = on; push(o); }
+        else if (m.t === 'x') out({ t: 'pad', id: p.id, m: { t: 'x', i: m.i | 0 } });
         else if (m.t === 'go' && startable(o)) go();
       },
       tick() {}, view: () => ({ ext: d.file, st: 'ext', t: 0 }),
@@ -1528,7 +1529,7 @@ const KUL = (() => {
         const o = st.get(p.id) || {}, y = o.you || {}, L = y.labels || {}, end = y.phase === 'matchEnd';
         const txt = o.full ? 'Spiel ist voll, schau zu' : !o.you ? 'Spiel lädt…' : startable(o) ? (end ? 'Vorbei! Nochmal?' : 'Alle da? Dann los!') : y.phase === 'lobby' ? 'Gleich geht es los' : end ? 'Runde vorbei'
           : y.phase === 'ghost' ? 'Raus! Du spukst weiter' : y.phase === 'wait' ? 'Bereit machen' : (y.teamName ? 'Team ' + y.teamName : 'Los!');
-        return { lay: 'stick', btn: L.j || d.a, btn2: L.b || d.b, go: !!startable(o), cd: 0, txt, bg: y.teamColor || y.color || p.color };
+        return { lay: 'stick', btn: L.j || d.a, btn2: L.b || d.b, x: Array.isArray(L.x) ? L.x.slice(0, 4) : null, go: !!startable(o), cd: 0, txt, bg: y.teamColor || y.color || p.color };
       },
     };
   } });
