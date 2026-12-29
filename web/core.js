@@ -1496,7 +1496,7 @@ const KUL = (() => {
     const out = m => { if (to) to(m); };
     const push = o => out({ t: 'pad', id: o.p.id, m: { t: 'in', x: o.x, y: o.y, j: o.j, b: o.b, d: o.d, h: o.h } });
     window.EXT = {
-      attach(f) { to = f; for (const o of st.values()) { out({ t: 'pad-join', id: o.p.id, name: o.p.name, local: !!o.p.local && !o.p.kb }); push(o); } },
+      attach(f) { to = f; for (const o of st.values()) { out({ t: 'pad-join', id: o.p.id, name: o.p.name, local: !!o.p.local && !o.p.kb, kb: !!o.p.kb }); push(o); } },
       fromGame(e) {
         const go = (o, m) => {
           if (!o || !m) return;
@@ -1512,7 +1512,7 @@ const KUL = (() => {
     const go = () => { const c = [...st.values()].find(o => o.you && o.you.captain); if (c) out({ t: 'pad', id: c.p.id, m: { t: 'start' } }); };
     return {
       ext: d.file,
-      join(p) { const o = { p, x: 0, y: 0, j: 0, d: 0, b: false, you: null }; st.set(p.id, o); out({ t: 'pad-join', id: p.id, name: p.name, local: !!p.local && !p.kb }); push(o); },
+      join(p) { const o = { p, x: 0, y: 0, j: 0, d: 0, b: false, you: null }; st.set(p.id, o); out({ t: 'pad-join', id: p.id, name: p.name, local: !!p.local && !p.kb, kb: !!p.kb }); push(o); },
       leave(p) { if (st.delete(p.id)) out({ t: 'pad-leave', id: p.id }); },
       input(p, m) {
         const o = st.get(p.id); if (!o) return;
@@ -1521,6 +1521,7 @@ const KUL = (() => {
         else if (m.t === 'btn') { if (p.local && startable(o)) go(); else { o.j++; o.h = true; push(o); } }
         else if (m.t === 'bu') { if (o.h) { o.h = false; push(o); } }
         else if (m.t === 'b2') { const on = !!m.on; if (on && !o.b) o.d++; o.b = on; push(o); }
+        else if (m.t === 'look') out({ t: 'pad', id: p.id, m: { t: 'look', x: Math.max(-400, Math.min(400, Number(m.x) || 0)), y: Math.max(-400, Math.min(400, Number(m.y) || 0)) } });
         else if (m.t === 'x') out({ t: 'pad', id: p.id, m: { t: 'x', i: m.i | 0 } });
         else if (m.t === 'go' && startable(o)) go();
       },
@@ -1528,8 +1529,8 @@ const KUL = (() => {
       pad(p) {
         const o = st.get(p.id) || {}, y = o.you || {}, L = y.labels || {}, end = y.phase === 'matchEnd';
         const txt = o.full ? 'Spiel ist voll, schau zu' : !o.you ? 'Spiel lädt…' : startable(o) ? (end ? 'Vorbei! Nochmal?' : 'Alle da? Dann los!') : y.phase === 'lobby' ? 'Gleich geht es los' : end ? 'Runde vorbei'
-          : y.phase === 'ghost' ? 'Raus! Du spukst weiter' : y.phase === 'wait' ? 'Bereit machen' : (y.teamName ? 'Team ' + y.teamName : 'Los!');
-        return { lay: 'stick', btn: L.j || d.a, btn2: L.b || d.b, x: Array.isArray(L.x) ? L.x.slice(0, 4) : null, go: !!startable(o), cd: 0, txt, bg: y.teamColor || y.color || p.color };
+          : y.phase === 'ghost' ? 'Raus! Du spukst weiter' : y.phase === 'wait' ? 'Bereit machen' : (y.title || (y.teamName ? 'Team ' + y.teamName : 'Los!'));
+        return { lay: 'stick', btn: L.j || d.a, btn2: L.b || d.b, x: Array.isArray(L.x) ? L.x.slice(0, 8) : null, look: !!L.look, go: !!startable(o), cd: 0, txt, bg: y.teamColor || y.color || p.color };
       },
     };
   } });

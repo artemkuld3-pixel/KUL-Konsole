@@ -33,6 +33,7 @@
   #act.pressed,#tapBtn.pressed{transform:translateY(4px);box-shadow:0 2px 0 #0005}
   #act2{position:absolute;display:none;right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:min(110px,28vw);height:min(110px,28vw);border-radius:50%;background:#111c;color:#fff;border:4px solid #fff;font-size:18px;font-weight:900;place-items:center;touch-action:none}
   #act2.pressed{background:#fff;color:#111}
+  #xt.many{left:8px;right:8px;width:auto;top:52px;bottom:auto;height:54px;flex-direction:row;gap:6px}#xt.many button{font-size:13px;border-width:2px;border-radius:10px;padding:1px;overflow:hidden}#xt.many button b{font-size:15px}@media(orientation:portrait){#xt.many{height:112px;flex-wrap:wrap}#xt.many button{flex:1 0 30%;height:50px}}@media(orientation:landscape){#v-stick.two.many #right{padding-top:max(114px,31vh)}}
   #xt{position:absolute;display:none;left:calc(50% + 12px);top:max(56px,14vh);bottom:14px;width:min(132px,15vw);flex-direction:column;gap:10px;z-index:4}#xt button{flex:1;max-height:86px;border:3px solid #fff;border-radius:14px;background:#111c;color:#fff;font:800 17px/1.1 inherit;font-family:inherit;padding:2px;touch-action:none}#xt button b{display:block;font-size:22px}#xt button.w{opacity:.5}#xt button.pressed{background:#fff;color:#111}@media(orientation:portrait){#xt{left:12px;right:12px;width:auto;top:64px;bottom:auto;height:70px;flex-direction:row}}
   #v-stick.two #right{align-items:flex-start;justify-content:flex-end;padding:18vh 90px 0 0}
   @media(orientation:portrait){#v-stick.two #right{align-items:center;padding:0 24px 60px 0}}
@@ -149,7 +150,7 @@ function render(m) {
     $('actTxt').textContent = m.btn;
     $('v-stick').classList.toggle('two', !!m.btn2);
     $('act2').style.display = m.btn2 ? 'grid' : 'none'; $('act2').textContent = m.btn2 || '';
-    { const X = m.x || [], xt = $('xt'); xt.style.display = X.length ? 'flex' : 'none'; while (xt.children.length > X.length) xt.lastChild.remove(); while (xt.children.length < X.length) { const b = document.createElement('button'), i = xt.children.length; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); send({ t: 'x', i }); buzz(30); press(b, true); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => press(b, false)); xt.append(b); } X.forEach((q, i) => { const b = xt.children[i], k = q[0] + '|' + q[1]; if (b.dataset.k === k) return; b.dataset.k = k; b.textContent = q[0]; b.classList.toggle('w', !!q[1]); if (q[1]) { const s = document.createElement('b'); s.textContent = q[1]; b.append(s); } }); }
+    { const X = m.x || [], xt = $('xt'); xt.style.display = X.length ? 'flex' : 'none'; xt.classList.toggle('many', X.length > 3); $('v-stick').classList.toggle('many', X.length > 3); lookOn = !!m.look; while (xt.children.length > X.length) xt.lastChild.remove(); while (xt.children.length < X.length) { const b = document.createElement('button'), i = xt.children.length; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); send({ t: 'x', i }); buzz(30); press(b, true); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => press(b, false)); xt.append(b); } X.forEach((q, i) => { const b = xt.children[i], k = q[0] + '|' + q[1]; if (b.dataset.k === k) return; b.dataset.k = k; b.textContent = q[0]; b.classList.toggle('w', !!q[1]); if (q[1]) { const s = document.createElement('b'); s.textContent = q[1]; b.append(s); } }); }
     $('goBtn').style.display = m.go ? 'block' : 'none';
     $('cd').style.height = (m.cd * 100) + '%';
   } else if (m.lay === 'tap') {
@@ -189,13 +190,18 @@ left.addEventListener('pointerup', endJoy); left.addEventListener('pointercancel
 
 // Knöpfe
 const press = (el, on) => el.classList.toggle('pressed', on);
-$('right').addEventListener('pointerdown', () => { send({ t: 'btn', b: 'a' }); press($('act'), true); buzz(30); });
+const onAct = e => { const r = $('act').getBoundingClientRect(); return Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < r.width / 2 + 14; };
+let lookOn = false, lkId = null, lkX = 0, lkY = 0, lx = 0, ly = 0;
+$('right').addEventListener('pointermove', e => { if (!lookOn || e.pointerId !== lkId) return; lx += e.clientX - lkX; ly += e.clientY - lkY; lkX = e.clientX; lkY = e.clientY; });
+setInterval(() => { if (lx || ly) { send({ t: 'look', x: +lx.toFixed(1), y: +ly.toFixed(1) }); lx = ly = 0; } }, 33);
+$('right').addEventListener('pointerdown', e => { if (lookOn) { try { $('right').setPointerCapture(e.pointerId); } catch {} if (lkId === null || !onAct(e)) { lkId = e.pointerId; lkX = e.clientX; lkY = e.clientY; } if (!onAct(e)) return; fireId = e.pointerId; } send({ t: 'btn', b: 'a' }); press($('act'), true); buzz(30); });
 $('v-tap').addEventListener('pointerdown', () => { send({ t: 'btn', b: 'a' }); press($('tapBtn'), true); buzz(30); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
   $('right').addEventListener(ev, () => press($('act'), false));
   $('v-tap').addEventListener(ev, () => press($('tapBtn'), false));
 }
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('right').addEventListener(ev, () => { if (lay === 'v-stick') send({ t: 'bu' }); });
+let fireId = null;
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('right').addEventListener(ev, e => { if (lay !== 'v-stick') return; if (lookOn) { if (ev === 'pointerleave') return; if (e.pointerId === lkId) lkId = null; if (e.pointerId !== fireId) return; fireId = null; } send({ t: 'bu' }); });
 const b2 = on => { if ($('act2').classList.contains('pressed') === on) return; press($('act2'), on); send({ t: 'b2', on }); if (on) buzz(30); };
 $('act2').addEventListener('pointerdown', e => { $('act2').setPointerCapture(e.pointerId); b2(true); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('act2').addEventListener(ev, () => b2(false));

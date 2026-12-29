@@ -1,5 +1,5 @@
 {
- "version": 8,
+ "version": 9,
  "files": {
   "barlow-semi-condensed-latin-500-normal.woff2": {
    "sha256": "8f2a870811f1f343fc1f52688f01627aaf59690c054f31ffb8713d81abe5c14f",
@@ -50,8 +50,8 @@
    "size": 10012
   },
   "core.js": {
-   "sha256": "48133ceb6fa728a377af52feedf2994abddb8a712bcf659b15752a27a531c2fe",
-   "size": 82700
+   "sha256": "3b004b584de049c0058a13c84fa0a7dfe9ab3faf468318c50ab95375769a7624",
+   "size": 82939
   },
   "fira-sans-cyrillic-400-normal.woff2": {
    "sha256": "2f7481b12a31853fc0952ffb934bf9daa95a3f83a981c52a59e36fd8ef517106",
@@ -226,8 +226,8 @@
    "size": 16220
   },
   "pad.html": {
-   "sha256": "634cff9526c0effc93dfc013d067b9b5e0414e0fc978e897bdd056bc121ea15d",
-   "size": 17250
+   "sha256": "5dbaa787b32463ecdddd29186dd37c13b920777ba5cdc1303aed2575491cff76",
+   "size": 18697
   },
   "qrcode.js": {
    "sha256": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
@@ -282,7 +282,7 @@
    "size": 22480
   },
   "version.txt": {
-   "sha256": "2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3",
+   "sha256": "19581e27de7ced00ff1ce50b2047e7a567c76b1cbaebabe5ef03f7c3017bb5b7",
    "size": 1
   }
  }
