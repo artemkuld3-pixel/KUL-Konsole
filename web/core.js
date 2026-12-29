@@ -1496,7 +1496,7 @@ const KUL = (() => {
     const out = m => { if (to) to(m); };
     const push = o => out({ t: 'pad', id: o.p.id, m: { t: 'in', x: o.x, y: o.y, j: o.j, b: o.b, d: o.d, h: o.h } });
     window.EXT = {
-      attach(f) { to = f; for (const o of st.values()) { out({ t: 'pad-join', id: o.p.id, name: o.p.name, local: !!o.p.local }); push(o); } },
+      attach(f) { to = f; for (const o of st.values()) { out({ t: 'pad-join', id: o.p.id, name: o.p.name, local: !!o.p.local && !o.p.kb }); push(o); } },
       fromGame(e) {
         const go = (o, m) => {
           if (!o || !m) return;
@@ -1512,7 +1512,7 @@ const KUL = (() => {
     const go = () => { const c = [...st.values()].find(o => o.you && o.you.captain); if (c) out({ t: 'pad', id: c.p.id, m: { t: 'start' } }); };
     return {
       ext: d.file,
-      join(p) { const o = { p, x: 0, y: 0, j: 0, d: 0, b: false, you: null }; st.set(p.id, o); out({ t: 'pad-join', id: p.id, name: p.name, local: !!p.local }); push(o); },
+      join(p) { const o = { p, x: 0, y: 0, j: 0, d: 0, b: false, you: null }; st.set(p.id, o); out({ t: 'pad-join', id: p.id, name: p.name, local: !!p.local && !p.kb }); push(o); },
       leave(p) { if (st.delete(p.id)) out({ t: 'pad-leave', id: p.id }); },
       input(p, m) {
         const o = st.get(p.id); if (!o) return;
@@ -1558,7 +1558,7 @@ const KUL = (() => {
     const clean = Array.from(String(m.name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 12).join('');
     let name = clean || `Spieler ${nextId}`;
     for (let n = 2; list().some(p => p.name === name); n++) name = `${(clean || 'Spieler').slice(0, 10)} ${n}`;
-    const p = { id: nextId++, local: conn === -1, cid, conn, name, slot, color: COLORS[slot], stars: Object.hasOwn(saved, name) ? +saved[name] || 0 : 0 };
+    const p = { id: nextId++, local: conn === -1, kb: conn === -1 && kb, cid, conn, name, slot, color: COLORS[slot], stars: Object.hasOwn(saved, name) ? +saved[name] || 0 : 0 };
     players.set(p.id, p); conns.set(conn, p);
     if (game) game.join(p);
     events.push({ k: 'join' });
@@ -1571,9 +1571,10 @@ const KUL = (() => {
   }
   function remove(p) { save(p); players.delete(p.id); if (game) game.leave(p); if (!players.size && mode === 'game') menu(); }
   // Fernbedienung am Beamer spielt selbst mit (Verbindung -1)
-  function remoteJoin() {
-    if (list().some(p => p.local)) return;
-    join(-1, { cid: 'fernbedienung', name: 'Beamer', local: true }); const p = conns.get(-1); sendPads(true);
+  let kb = false;
+  function remoteJoin(k) {
+    kb = !!k; const l = list().find(p => p.local); if (l) { l.kb = kb; return; }
+    join(-1, { cid: 'fernbedienung', name: kb ? 'Tastatur' : 'Beamer', local: true }); const p = conns.get(-1); sendPads(true);
   }
   function message(conn, raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
@@ -1628,5 +1629,5 @@ const KUL = (() => {
   function load(l) { for (const d of [...l].reverse()) if (d && /^g-[\w-]+\.html$/.test(d.file) && !GAMES.some(g => g.id === d.id)) GAMES.unshift(ext(d)); meta(); }
   const remoteSend = m => { if (conns.get(-1)) message(-1, JSON.stringify(m)); };
   const remotePad = () => { const p = conns.get(-1); return p && game ? game.pad(p) : null; };
-  return { start, menu, connect, load, remoteJoin, remoteSend, remotePad, get games() { return gameMeta; }, get players() { return players.size; }, get mode() { return mode; }, set screen(f) { onScreen = f; } };
+  return { get remoteKb() { const p = conns.get(-1); return !!(p && p.kb); }, start, menu, connect, load, remoteJoin, remoteSend, remotePad, get games() { return gameMeta; }, get players() { return players.size; }, get mode() { return mode; }, set screen(f) { onScreen = f; } };
 })();

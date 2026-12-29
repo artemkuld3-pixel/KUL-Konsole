@@ -18,10 +18,11 @@
   .gc{box-sizing:border-box;width:calc((100% - 14px*(var(--n) - 1))/var(--n));height:126px;border-radius:14px;background:#18204a;border:3px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 6px;animation:bob 3.2s ease-in-out infinite alternate;will-change:transform;cursor:pointer;overflow:hidden}
   .gc i{font:400 34px/1.15 system-ui,sans-serif}.gc b{font-size:15px;line-height:1.15;white-space:nowrap}.gc span{font-size:12px;line-height:1.2;color:#aab4e8;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .gc.on{animation:none;transform:scale(1.1);background:#2c3a86;border:5px solid #fff;z-index:2;transition:transform .12s}
+  #kb{position:fixed;left:50%;bottom:14px;transform:translate(-50%,80px);z-index:9;display:flex;gap:18px;background:#0b0e1ae6;border-radius:12px;padding:9px 18px;font-size:18px;white-space:nowrap;opacity:0;transition:transform .25s,opacity .25s;pointer-events:none}#kb.on{transform:translate(-50%,0);opacity:1}#kb kbd{font:800 16px system-ui,sans-serif;background:#fff;color:#111;border-radius:6px;padding:3px 9px}
   @keyframes bob{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
   #mp{display:flex;gap:10px;justify-content:center;min-height:44px}.pl{background:#0b0e1acc;border-bottom:5px solid var(--c);border-radius:8px;padding:6px 14px;font-size:18px}.pl span{margin-left:8px}
 </style></head><body>
-<div id="menu"><h1>KUL KONSOLE</h1><p id="mh"></p><div id="mg"></div><div id="mp"></div></div>
+<div id="kb"></div><div id="menu"><h1>KUL KONSOLE</h1><p id="mh"></p><div id="mg"></div><div id="mp"></div></div>
 <canvas id="c"></canvas>
 <div id="join"><div id="qr"></div><div id="jt">📱 Scannen &amp; mitspielen</div><small id="url"></small><small id="lk"></small></div>
 <script src="/qrcode.js"></script>
@@ -78,8 +79,33 @@ window.remote = (k, down = true) => {
   if (d && sel + d >= 0) { sel = Math.min(n - 1, sel + d); beep(900, 0.04, 'square', 0.04); }
   return true;
 };
-const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', Escape: 'back' };
-for (const t of ['keydown', 'keyup']) addEventListener(t, e => { const k = KEYMAP[e.key]; if (k && !e.repeat) { remote(k, t === 'keydown'); e.preventDefault(); } });
+// Tastatur am Computer: WASD oder Pfeile, Leertaste = grosser Knopf, E = kleiner Knopf, 1-8 = Extras
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'a', Enter: 'a', NumpadEnter: 'a', KeyE: 'b', ShiftLeft: 'b', ShiftRight: 'b', KeyK: 'b', Escape: 'back' };
+const kh = {};
+function keyb(e, down) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return false;
+  const k = KEYS[e.code] || (/^Digit[1-8]$/.test(e.code) ? +e.code[5] : 0); if (!k) return false;
+  if (e.repeat) return true;
+  if (KUL.mode !== 'game' || k === 'back') { for (const q in kh) kh[q] = false; if (k === 'b' || typeof k === 'number') return true; if (k === 'a' && down && KUL.mode === 'menu') KUL.remoteJoin(true); remote(k === 'a' ? 'ok' : k, down); if (k === 'a') kh.skip = down; return true; }
+  if (ac && ac.state === 'suspended') ac.resume();
+  if (k === 'a' && kh.skip) { if (!down) kh.skip = false; return true; } // Taste vom Start im Menü noch gedrückt
+  kh[k] = down; const pad = KUL.remotePad();
+  if (!pad) { if (down) KUL.remoteJoin(true); return true; }
+  if (pad.lay === 'quiz') { const n = typeof k === 'number' ? k - 1 : { up: 0, right: 1, down: 2, left: 3 }[k]; if (down && n >= 0 && n < 4) KUL.remoteSend({ t: 'btn', b: n }); return true; }
+  if (k === 'a') KUL.remoteSend(down ? { t: 'btn', b: 'a' } : { t: 'bu' });
+  else if (k === 'b') KUL.remoteSend({ t: 'b2', on: down });
+  else if (typeof k === 'number') { if (down) KUL.remoteSend({ t: 'x', i: k - 1 }); }
+  else { const x = (kh.right ? 1 : 0) - (kh.left ? 1 : 0), y = (kh.down ? 1 : 0) - (kh.up ? 1 : 0), l = Math.hypot(x, y) || 1; KUL.remoteSend({ t: 'in', x: x / l, y: y / l }); }
+  return true;
+}
+const kbHint = document.getElementById('kb'); let kbT = 0, kbK = '';
+setInterval(() => { // Tastenhilfe unten: zeigt, was die Tasten im laufenden Spiel tun
+  const p = KUL.mode === 'game' && KUL.remoteKb ? KUL.remotePad() : null, L = p && p.lay === 'stick' ? [['WASD', 'Bewegen'], ['Leertaste', p.btn || 'Aktion'], ...(p.btn2 ? [['E', p.btn2]] : []), ...(p.x || []).map((q, i) => [i + 1, q[0]]), ['Esc', 'Menü']] : p && p.lay === 'quiz' ? [['1 2 3 4', 'Antwort'], ['Esc', 'Menü']] : [];
+  const k = JSON.stringify(L.map(q => q[1])); if (k !== kbK) { kbK = k; kbT = Date.now(); kbHint.textContent = ''; for (const [a, t] of L) { const s = document.createElement('span'), c = document.createElement('kbd'); c.textContent = a; s.append(c, ' ' + t); kbHint.append(s); } }
+  kbHint.className = L.length && Date.now() - kbT < 9000 ? 'on' : '';
+}, 300);
+for (const t of ['keydown', 'keyup']) addEventListener(t, e => { if (keyb(e, t === 'keydown')) e.preventDefault(); });
+addEventListener('blur', () => { if (!frame3d && KUL.mode === 'game') for (const q in kh) kh[q] = false; });
 let cards = [];
 cv.addEventListener('click', e => { // Maus-Modus der Fernbedienung oder Touch
   if (KUL.mode === 'game') return;
@@ -99,7 +125,7 @@ function showExt(file) {
   frame3d.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#05070f';
   frame3d.tabIndex = -1; frame3d.src = '/' + file + (GFX < 1 ? '?nomsaa' : '');
   document.body.append(frame3d);
-  frame3d.addEventListener('load', () => { window.focus(); for (const t of ['keydown', 'keyup']) frame3d.contentWindow.addEventListener(t, e => { if (KEYMAP[e.key] && e.isTrusted) { e.stopImmediatePropagation(); if (!e.repeat) remote(KEYMAP[e.key], t === 'keydown'); } }, true); });
+  frame3d.addEventListener('load', () => { window.focus(); for (const t of ['keydown', 'keyup']) frame3d.contentWindow.addEventListener(t, e => { if (e.isTrusted && keyb(e, t === 'keydown')) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); });
 }
 // Update aus dem Internet: erst laden, wenn gerade niemand spielt
 window.updated = () => { window.pendingUpdate = true; };
@@ -755,7 +781,7 @@ function menuDom() {
   const c = document.getElementById('mg').children; if (!c[sel] || !c[sel].classList.contains('on')) { for (const x of document.querySelectorAll('.gc.on')) x.classList.remove('on'); if (c[sel]) c[sel].classList.add('on'); }
   const h = pmap[S.hid], q = JSON.stringify([S.ps.map(p => [p.n, p.c, p.s, p.id]), S.hid]);
   if (q !== psKey) {
-    psKey = q; document.getElementById('mh').textContent = h ? `${h.n} wählt auf dem Handy, oder nimm die Fernbedienung` : 'QR-Code scannen oder mit der Fernbedienung spielen: Pfeile und OK';
+    psKey = q; document.getElementById('mh').textContent = h ? `${h.n} wählt auf dem Handy, oder nimm Fernbedienung oder Tastatur` : 'QR-Code scannen. Oder Fernbedienung: Pfeile und OK. Tastatur: WASD und Leertaste';
     const f = document.getElementById('mp'); f.textContent = ''; for (const p of [...S.ps].sort((a, b) => b.s - a.s)) { const e = el('div', 'pl'); e.style.setProperty('--c', p.c); e.append(el('b', '', (p.id === S.hid ? '👑 ' : '') + p.n), el('span', '', '⭐ ' + p.s)); f.append(e); }
   }
 }
