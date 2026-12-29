@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScreenMix</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101418;color:#eef2f5;font:18px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:26px 18px}
+h1{font-size:27px;line-height:1.2;margin:0 0 16px}
+ol{padding-left:24px}li{margin-bottom:12px}
+a{display:block;text-align:center;padding:15px;border-radius:10px;background:#2b3741;color:#fff;font-weight:600;text-decoration:none;margin:8px 0}
+a.go{background:#ffb52e;color:#1b1300}
+a:focus-visible{outline:3px solid #6bb8ff;outline-offset:2px}
+.code{font-size:40px;font-weight:700;letter-spacing:6px;color:#ffcf73}
+.note{color:#a9b5bf;font-size:16px}
+[hidden]{display:none}
+</style>
+<main>
+  <section id="ios" hidden>
+    <h1>Покажи екран на проекторі</h1>
+    <ol>
+      <li>Відкрий Центр керування: проведи вниз із правого верхнього кута.</li>
+      <li>Натисни «Повтор екрана» (два прямокутники).</li>
+      <li>Обери «ScreenMix 1». Якщо він зайнятий, обери наступний номер.</li>
+    </ol>
+    <p class="note">iPhone має бути в тому самому Wi‑Fi, що й проектор. Нічого встановлювати не треба.</p>
+  </section>
+  <section id="android" hidden>
+    <h1>Покажи екран на проекторі</h1>
+    <p>Перший раз:</p>
+    <a href="/ScreenMix.apk">Завантажити програму</a>
+    <p class="note">Android спитає, чи дозволити встановлення з браузера. Після встановлення повернися сюди.</p>
+    <p>Коли програма вже є:</p>
+    <a class="go" id="open">Відкрити й підключитися</a>
+    <p class="note">Або введи в програмі код:</p>
+    <div class="code" id="code"></div>
+  </section>
+  <section id="other" hidden>
+    <h1>Відкрий це посилання на телефоні</h1>
+    <p>iPhone, iPad і Mac підключаються через «Повтор екрана», а Android через програму ScreenMix.</p>
+    <a href="/ScreenMix.apk">Завантажити програму для Android</a>
+  </section>
+</main>
+<script>
+const c = (location.search.match(/[?&]c=(\d{4})(?:&|$)/) || [])[1] || '';
+const ua = navigator.userAgent, android = /Android/i.test(ua), ios = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+document.getElementById(android ? 'android' : ios ? 'ios' : 'other').hidden = false;
+document.getElementById('code').textContent = c;
+document.getElementById('open').href = `intent://join?h=${encodeURIComponent(location.hostname)}&c=${c}#Intent;scheme=screenmix;package=ch.kul3d.screenmix;end`;
+</script>
+</html>

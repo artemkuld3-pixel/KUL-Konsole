@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ch.kul3d.screenmix'
+    compileSdk 35
+    ndkVersion '27.2.12479018'
+    defaultConfig {
+        applicationId 'ch.kul3d.screenmix'
+        minSdk 24
+        targetSdk 35
+        versionCode((findProperty('vc') ?: '4') as int)
+        versionName((findProperty('vn') ?: '1.3') as String)
+        // база оновлень; інша адреса лише для перевірки на емуляторі
+        def base = findProperty('updateBase') ?: 'https://raw.githubusercontent.com/artemkuld3-pixel/KUL-Konsole/screenmix/'
+        resValue 'string', 'update_base', base
+        manifestPlaceholders = [clear: base.startsWith('http:').toString()]
+        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64' }
+        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared' } }
+    }
+    signingConfigs { release { storeFile rootProject.file('screenmix.jks'); storePassword 'screenmix'; keyAlias 'screenmix'; keyPassword 'screenmix'; enableV1Signing true; enableV2Signing true; enableV3Signing true } }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    buildFeatures { prefab true; resValues true }
+    externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+dependencies {
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'com.android.ndk.thirdparty:openssl:1.1.1q-beta-1'
+    testImplementation 'junit:junit:4.13.2'
+}
