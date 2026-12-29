@@ -1,0 +1,8 @@
+[
+ {"id": "tanks", "name": "KUL TANKS", "icon": "🪖", "desc": "3D-Panzerschlacht in Teams, bis 4 Bildschirme", "file": "g-tanks.html", "a": "Feuer", "b": "Nebel"},
+ {"id": "hockey", "name": "BLAUE LINIE", "icon": "🏒", "desc": "3D-Eishockey, zusammen oder gegeneinander", "file": "g-hockey.html", "a": "Schuss", "b": "Pass"},
+ {"id": "nitro", "name": "NITRO KICK", "icon": "🚗", "desc": "3D-Autofussball, bis 4 gegen 4", "file": "g-nitro.html", "a": "Sprung", "b": "Turbo"},
+ {"id": "voltline", "name": "VOLTLINE", "icon": "⚡", "desc": "3D-Lichtspur-Arena mit Extras", "file": "g-voltline.html", "a": "Turbo", "b": "Sprung"},
+ {"id": "paint", "name": "PAINT BLITZ", "icon": "🖌️", "desc": "3D-Farbschlacht in Teams", "file": "g-paint.html", "a": "Dash", "b": "Bombe"},
+ {"id": "hexfall", "name": "HEXFALL", "icon": "🌋", "desc": "3D: Der Boden bricht weg, spring!", "file": "g-hexfall.html", "a": "Sprung", "b": "Dash"}
+]

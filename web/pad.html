@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>KUL Controller</title>
+<style>
+  *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0e1a;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none;overscroll-behavior:none;transition:background .25s}
+  #login{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#0b0e1a}
+  #login input{font-size:24px;padding:12px 16px;border-radius:12px;border:0;width:min(320px,90vw);text-align:center;-webkit-user-select:text;user-select:text}
+  #login button{font-size:24px;font-weight:800;padding:14px 40px;border-radius:14px;border:0;background:#2ed573;color:#111}
+  #top{position:fixed;top:0;left:0;right:0;z-index:5;padding:max(10px,env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;pointer-events:none;text-shadow:0 2px 6px #0008}
+  #status{flex:1;text-align:center;font-size:19px;font-weight:800}
+  #stars{font-size:16px;font-weight:800;color:#ffd32a;min-width:56px;text-align:right}
+  #back{pointer-events:auto;display:none;border:0;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:800;background:#0006;color:#fff}
+  .view{position:fixed;inset:0;display:none}
+  #v-menu{display:none;grid-template-columns:1fr 1fr;align-content:start;gap:10px;padding:64px 12px max(16px,env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  #v-menu .mtitle{grid-column:1/-1;font-size:20px;font-weight:900;text-align:center;padding:4px 0}
+  .gbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;padding:10px 6px;min-height:84px;background:#18204a;border:3px solid #5f7cff;font-size:16px;font-weight:800;text-align:center}
+  .gbtn:active{transform:scale(.96);background:#27306a}
+  .gbtn i{font-style:normal;font-size:30px}
+  .gbtn small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;font-weight:500;opacity:.75;line-height:1.2}
+  body.flash{animation:fl .35s infinite alternate}
+  @keyframes fl{from{background:#ff3838}to{background:#7a0000}}
+  .qb:active{transform:scale(.95)}
+  #v-wait{align-items:center;justify-content:center;padding:24px;text-align:center;font-size:24px;font-weight:800;flex-direction:column;gap:12px}
+  #left,#right{position:absolute;top:0;bottom:0;width:50%}
+  #left{left:0;border-right:2px dashed #fff4}
+  #right{right:0;display:flex;align-items:center;justify-content:center}
+  #base{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:3px solid #fff8;background:#0003;display:none;pointer-events:none}
+  #knob{position:absolute;left:40px;top:40px;width:60px;height:60px;border-radius:50%;background:#fff;box-shadow:0 4px 14px #0006}
+  #act{width:min(150px,40vw);height:min(150px,40vw);border-radius:50%;background:#fff;color:#111;font-size:26px;font-weight:900;display:grid;place-items:center;box-shadow:0 6px 0 #0005;position:relative;overflow:hidden;pointer-events:none}
+  #act.pressed,#tapBtn.pressed{transform:translateY(4px);box-shadow:0 2px 0 #0005}
+  #act2{position:absolute;display:none;right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:min(110px,28vw);height:min(110px,28vw);border-radius:50%;background:#111c;color:#fff;border:4px solid #fff;font-size:18px;font-weight:900;place-items:center;touch-action:none}
+  #act2.pressed{background:#fff;color:#111}
+  #v-stick.two #right{align-items:flex-start;justify-content:flex-end;padding:18vh 90px 0 0}
+  @media(orientation:portrait){#v-stick.two #right{align-items:center;padding:0 24px 60px 0}}
+  #goBtn{position:absolute;display:none;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);border:0;border-radius:16px;padding:16px 34px;font-size:24px;font-weight:900;background:#2ed573;color:#111;z-index:6}
+  #cd{position:absolute;left:0;right:0;bottom:0;height:0;background:#0007;transition:height .1s linear}
+  #hint{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;opacity:.7;font-size:14px;pointer-events:none}
+  #v-tap{align-items:center;justify-content:center}
+  #tapBtn{width:min(70vw,70vh);height:min(70vw,70vh);border-radius:50%;background:#fff;color:#111;font-size:44px;font-weight:900;display:grid;place-items:center;box-shadow:0 8px 0 #0005;pointer-events:none}
+  #v-quiz{display:none;grid-template-columns:1fr 1fr;gap:10px;padding:64px 10px max(10px,env(safe-area-inset-bottom))}
+  .qb{border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;font-size:18px;font-weight:800;text-align:center;transition:opacity .2s,transform .1s}
+  .qb b{font-size:40px}
+  .qb.dim{opacity:.3}
+  .qb.mine{outline:5px solid #fff}
+  .qb.ok{outline:6px solid #fff;box-shadow:0 0 30px #fff}
+</style></head><body>
+<div id="login">
+  <div style="font-size:48px">🎮</div><div style="font-size:28px;font-weight:900">KUL KONSOLE</div>
+  <input id="name" maxlength="12" placeholder="Dein Name" autocomplete="off">
+  <button id="go">Mitspielen</button>
+</div>
+<div id="top"><button id="back">⏏ Menü</button><div id="status">Verbinde…</div><div id="stars"></div></div>
+<div id="v-menu" class="view"></div>
+<div id="v-wait" class="view"><div style="font-size:54px">🕹️</div><div id="waitTxt"></div></div>
+<div id="v-stick" class="view">
+  <div id="left"><div id="base"><div id="knob"></div></div><div id="hint">hier ziehen = steuern</div></div>
+  <div id="right"><div id="act"><span id="actTxt">DASH</span><div id="cd"></div></div></div>
+  <div id="act2"></div><button id="goBtn">▶ START</button>
+</div>
+<div id="v-tap" class="view"><div id="tapBtn">TIPP</div></div>
+<div id="v-quiz" class="view">
+  <div class="qb" data-b="0" style="background:#e74c3c"><b>▲</b><span></span></div>
+  <div class="qb" data-b="1" style="background:#3498db"><b>◆</b><span></span></div>
+  <div class="qb" data-b="2" style="background:#f1c40f"><b>●</b><span></span></div>
+  <div class="qb" data-b="3" style="background:#2ecc71"><b>■</b><span></span></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let cid = '';
+try { cid = localStorage.getItem('kulCid') || ''; } catch {}
+if (!cid) { cid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('kulCid', cid); } catch {} }
+let ws, name = '', ix = 0, iy = 0, sent = '', lastSend = 0, joyId = null, ox = 0, oy = 0, lay = '', menuKey = '', me = null;
+try { $('name').value = localStorage.getItem('kulName') || ''; } catch {}
+$('go').onclick = () => {
+  name = $('name').value.trim() || 'Spieler';
+  try { localStorage.setItem('kulName', name); } catch {}
+  $('login').style.display = 'none';
+  connect();
+};
+let heard = 0;
+function connect() {
+  heard = Date.now();
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  const my = ws;
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name, cid }));
+  ws.onmessage = e => { heard = Date.now(); render(JSON.parse(e.data)); };
+  ws.onclose = () => { if (ws !== my) return; $('status').textContent = '⚠️ Verbindung weg – verbinde neu…'; setTimeout(connect, 1000); };
+}
+// Lebenszeichen; hängt die Leitung (z. B. nach Bildschirmsperre), sofort neu verbinden
+setInterval(() => { if (!ws) return; send({ t: 'ping' }); if (Date.now() - heard > 6000) { const o = ws; ws = null; o.onclose = null; o.close(); connect(); } }, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ws && ws.readyState !== 1) { ws.onclose = null; ws.close(); connect(); } });
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+const buzz = ms => navigator.vibrate?.(ms);
+
+function showView(id) {
+  if (id === lay) return;
+  lay = id; joyId = null; ix = iy = 0; $('base').style.display = 'none';
+  const disp = { 'v-quiz': 'grid', 'v-stick': 'block', 'v-menu': 'grid' };
+  for (const v of document.querySelectorAll('.view')) v.style.display = v.id === id ? (disp[id] || 'flex') : 'none';
+}
+function render(m) {
+  if (m.t === 'full') { $('status').textContent = 'Konsole voll (max. 10 Spieler)'; return; }
+  if (m.t === 'buzz') { buzz(Math.round(20 + 80 * m.p)); return; }
+  if (m.t !== 'me') return;
+  me = m;
+  document.body.classList.toggle('flash', !!m.flash);
+  $('stars').textContent = `⭐ ${m.s}`;
+  $('back').style.display = m.h && m.mode === 'game' ? 'block' : 'none';
+  if (m.lay === 'menu') {
+    document.body.style.background = '#0b0e1a';
+    $('status').textContent = `${m.n} · ${m.pl} Spieler`;
+    if (m.h) {
+      showView('v-menu');
+      const key = JSON.stringify(m.games);
+      if (key !== menuKey) {
+        menuKey = key; const box = $('v-menu'); box.textContent = '';
+        const title = document.createElement('div'); title.className = 'mtitle';
+        title.textContent = '👑 Du bist Host – wähle ein Spiel'; box.append(title);
+        for (const g of m.games) {
+          const b = document.createElement('div'); b.className = 'gbtn';
+          const i = document.createElement('i'); i.textContent = g.icon;
+          const t = document.createElement('div'); t.textContent = g.name;
+          const s = document.createElement('small'); s.textContent = g.desc; t.append(s);
+          b.append(i, t);
+          b.addEventListener('click', () => { send({ t: 'pick', g: g.id }); buzz(30); }); // click statt pointerdown: Scrollen wählt nichts aus
+          box.append(b);
+        }
+      }
+    } else {
+      showView('v-wait');
+      $('waitTxt').textContent = `${m.hn} wählt gerade ein Spiel…`;
+    }
+    return;
+  }
+  document.body.style.background = m.bg || '#0b0e1a';
+  $('status').textContent = m.txt || m.gname;
+  if (m.lay === 'stick') {
+    showView('v-stick');
+    $('actTxt').textContent = m.btn;
+    $('v-stick').classList.toggle('two', !!m.btn2);
+    $('act2').style.display = m.btn2 ? 'grid' : 'none'; $('act2').textContent = m.btn2 || '';
+    $('goBtn').style.display = m.go ? 'block' : 'none';
+    $('cd').style.height = (m.cd * 100) + '%';
+  } else if (m.lay === 'tap') {
+    showView('v-tap');
+    $('tapBtn').textContent = m.btn;
+  } else if (m.lay === 'quiz') {
+    showView('v-quiz');
+    document.querySelectorAll('.qb').forEach((el, i) => {
+      const span = el.querySelector('span'), t = m.opts ? m.opts[i] : '';
+      if (span.textContent !== t) span.textContent = t;
+      el.classList.toggle('dim', !m.opts || (m.lock && m.pick !== i && m.ok !== i));
+      if (m.simon) el.classList.toggle('dim', !!m.lock);
+      el.classList.toggle('mine', m.pick === i && m.ok === -1);
+      el.classList.toggle('ok', m.ok === i);
+    });
+  }
+}
+
+// Joystick: erscheint dort, wo der Daumen aufsetzt
+const left = $('left'), base = $('base'), knob = $('knob'), RAD = 60;
+left.addEventListener('pointerdown', e => {
+  if (joyId !== null) return;
+  joyId = e.pointerId; ox = e.clientX; oy = e.clientY;
+  base.style.left = ox + 'px'; base.style.top = oy + 'px'; base.style.display = 'block';
+  knob.style.transform = 'translate(0,0)';
+  left.setPointerCapture(e.pointerId);
+});
+left.addEventListener('pointermove', e => {
+  if (e.pointerId !== joyId) return;
+  let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
+  if (l > RAD) { dx *= RAD / l; dy *= RAD / l; }
+  ix = dx / RAD; iy = dy / RAD;
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+});
+const endJoy = e => { if (e.pointerId !== joyId) return; joyId = null; ix = iy = 0; base.style.display = 'none'; };
+left.addEventListener('pointerup', endJoy); left.addEventListener('pointercancel', endJoy);
+
+// Knöpfe
+const press = (el, on) => el.classList.toggle('pressed', on);
+$('right').addEventListener('pointerdown', () => { send({ t: 'btn', b: 'a' }); press($('act'), true); buzz(30); });
+$('v-tap').addEventListener('pointerdown', () => { send({ t: 'btn', b: 'a' }); press($('tapBtn'), true); buzz(30); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
+  $('right').addEventListener(ev, () => press($('act'), false));
+  $('v-tap').addEventListener(ev, () => press($('tapBtn'), false));
+}
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('right').addEventListener(ev, () => { if (lay === 'v-stick') send({ t: 'bu' }); });
+const b2 = on => { if ($('act2').classList.contains('pressed') === on) return; press($('act2'), on); send({ t: 'b2', on }); if (on) buzz(30); };
+$('act2').addEventListener('pointerdown', e => { $('act2').setPointerCapture(e.pointerId); b2(true); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('act2').addEventListener(ev, () => b2(false));
+$('goBtn').addEventListener('click', () => { send({ t: 'go' }); buzz(40); });
+document.querySelectorAll('.qb').forEach(el => el.addEventListener('pointerdown', () => {
+  if (!me || me.lock) return;
+  send({ t: 'btn', b: Number(el.dataset.b) }); buzz(30);
+}));
+$('back').addEventListener('click', () => { if (confirm('Spiel beenden und zurück ins Menü?')) send({ t: 'menu' }); });
+
+// Joystick ~30x/s senden (nur bei Änderung, sonst alle 0,5 s)
+setInterval(() => {
+  if (lay !== 'v-stick') return;
+  const s = ix.toFixed(2) + ',' + iy.toFixed(2), now = Date.now();
+  if (s !== sent || now - lastSend > 500) { send({ t: 'in', x: +ix.toFixed(2), y: +iy.toFixed(2) }); sent = s; lastSend = now; }
+}, 33);
+document.addEventListener('touchmove', e => { if (!e.target.closest('#v-menu')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchstart', () => {}, { passive: true }); // aktiviert :active-Effekte auf iOS
+document.addEventListener('gesturestart', e => e.preventDefault());
+</script>
+</body></html>
